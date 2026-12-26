@@ -1,10 +1,35 @@
 // The three ambient loops have different lengths and crossfaded boundaries.
 // The mono sounds take their positions from the walker, with the creek to the right.
-export function makeAudio() {
+export function makeAudio({mobile = false} = {}) {
   let context, output, steps, previousStep, suspendTimer
   let enabled = false, music = false
   let lastSample = -1, nextMix = 0
+  let previousType, time = 0, travel = 0, yaw = 0
   const tracks = {}
+  const pending = new Set()
+
+  // Ask for media playback only while the player has opted into sound.
+  // Some mobile browsers treat Web Audio as ambient audio by default.
+  function playback(active) {
+    if (!mobile) return
+    try {
+      const session = navigator.audioSession
+      if (!session) return
+      if (active) {
+        previousType ??= session.type
+        if (session.type !== 'playback') session.type = 'playback'
+      } else if (previousType !== undefined) {
+        if (session.type === 'playback') session.type = previousType
+        previousType = undefined
+      }
+    } catch { /* Audio Session is optional, including in embeds. */ }
+  }
+
+  function resume() {
+    if (document.hidden || !(enabled || music)) return
+    playback(true)
+    if (context.state !== 'running') context.resume().catch(console.warn)
+  }
 
   async function load(name, rate, pan, cutoff) {
     const file = name === 'steps' ? 'steps.wav' : name + '.mp3'
@@ -42,41 +67,62 @@ export function makeAudio() {
     tracks[name] = { position, level }
     voice.connect(filter).connect(position).connect(level).connect(output)
     voice.start()
+    // The controls dialog pauses rendering. Mix each decoded loop immediately.
+    mix(context.currentTime)
+  }
+
+  function ensureTrack(name, ...params) {
+    if (pending.has(name) || tracks[name] || (name === 'steps' && steps)) return
+    pending.add(name)
+    load(name, ...params).catch(console.warn).finally(() => pending.delete(name))
   }
 
   function adjustVolume() {
     clearTimeout(suspendTimer)
     const active = enabled && !document.hidden
     const playing = music && !document.hidden
-    if (active || playing) context.resume()
+    if (active || playing) resume()
     if (tracks.music) tracks.music.level.gain.setTargetAtTime(playing ? .29 : 0, context.currentTime, playing ? .85 : .13)
     output.gain.setTargetAtTime(active ? 0.75 : 0, context.currentTime, active ? 0.3 : 0.035)
-    if (!active && !playing) suspendTimer = setTimeout(() => context.suspend(), 800)
+    if (!active && !playing) suspendTimer = setTimeout(() => {
+      context.suspend().catch(console.warn)
+      playback(false)
+    }, 800)
   }
 
   function toggle(channel) {
     if (!context) {
       const Context = window.AudioContext || window.webkitAudioContext
       if (!Context) return false
-      context = new Context()
+      playback(true)
+      try { context = new Context() }
+      catch (error) { playback(false); console.warn(error); return false }
       output = context.createGain()
       output.gain.value = 0
       output.connect(context.destination)
-      load('music').catch(console.warn)
-      load('wind', 0.85, 0, 2700).catch(console.warn)
-      load('water', 0.93, 0.45, 6000).catch(console.warn)
-      load('canopy', 0.98, -0.5, 8000).catch(console.warn)
-      load('steps').catch(console.warn)
       document.addEventListener('visibilitychange', adjustVolume)
+      if (mobile) {
+        window.addEventListener('pageshow', adjustVolume)
+        // A browser may require a new tap after a lock or an incoming call.
+        document.addEventListener('pointerup', resume, {passive:true})
+      }
     }
     if (channel === 'music') {
       music = !music
       adjustVolume()
+      if (music) ensureTrack('music')
       return music
     }
     enabled = !enabled
     previousStep = undefined
     adjustVolume()
+    if (enabled) {
+      ensureTrack('wind', 0.85, 0, 2700)
+      ensureTrack('water', 0.93, 0.45, 6000)
+      ensureTrack('canopy', 0.98, -0.5, 8000)
+      ensureTrack('steps')
+      mix(context.currentTime)
+    }
     return enabled
   }
 
@@ -95,7 +141,10 @@ export function makeAudio() {
     voice.start(0, index * 0.4, 0.4)
   }
 
-  function update(time, travel, speed, distance, yaw) {
+  function update(elapsed, location, speed, distance, angle) {
+    time = elapsed
+    travel = location
+    yaw = angle
     if (!enabled || document.hidden) return
     const step = Math.floor(distance / 0.72 + 0.12)
     if (steps && previousStep !== undefined && step !== previousStep && speed > 0.1) {
@@ -106,6 +155,10 @@ export function makeAudio() {
     const now = context.currentTime
     if (now < nextMix) return
     nextMix = now + 0.1
+    mix(now)
+  }
+
+  function mix(now) {
     const { water, wind, canopy } = tracks
     const meadow = Math.min(1, Math.max(0, (travel - 49) / 10))
     if (water) {

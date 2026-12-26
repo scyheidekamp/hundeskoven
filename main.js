@@ -13,7 +13,7 @@ import {stream} from './stream.js?v=bally2'
 import {makePlants} from './plants.js?v=bally2'
 import {makeRetriever} from './retriever.js?v=bally2'
 import {play} from './play.js?v=bally2'
-import {makeAudio} from './audio.js?v=bally2'
+import {makeAudio} from './audio.js?v=audio3'
 const $=q=>document.getElementById(q),{min,max}=Math
 let progress=0
 function advance(value){
@@ -51,7 +51,7 @@ function resize(){
  camera.aspect=a;camera.fov=(mobile&&a>1.5?61:52)+max(0,1.35-a)*29;camera.updateProjectionMatrix()
 }
 resize();addEventListener('resize',resize)
-const audio=makeAudio()
+const audio=makeAudio({mobile})
 const resetPad=mobile?thumbstick($('joystick'),state=>game?.steer(state)):()=>{}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){look.release();game?.clearInput()}
