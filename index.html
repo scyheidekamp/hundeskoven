@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#191817">
+<title>Hundeskoven · A walk in pet heaven</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="assets/trail.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="style.css?v=bally2">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="A woodland walk with a golden retriever. Click for mouse look and press Escape to release. Drag or use IJKL to look around. Walk with the arrow keys or WASD. Hold Shift to run. Double tap or press R to face the dog."></canvas>
+<header>
+<div class="logo"><svg viewBox="0 0 54 48" aria-hidden="true">
+ <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.85">
+  <path d="M27 3 19 16l4-1-8 12 6-2-9 13c9-3 20-3 30 0l-9-13 6 2-8-12 4 1Z"/>
+  <path d="M27 27v18M14 30l-3-4 5 1-6-10-6 10 4-1-7 11 9-2m0 0v6M40 30l3-4-5 1 6-10 6 10-4-1 7 11-9-2m0 0v6"/>
+ </g>
+</svg>Hundeskoven</div>
+<nav>
+<button hidden id="center" aria-label="Look back at the dog" title="Look back at the dog (R)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>
+<button id="keys" aria-label="View controls" title="Controls (?)" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5 9h.4m3 0h.4m3 0h.4m3 0h.4m3 0h.4M5 12h.4m3 0h.4m3 0h.4m3 0h.4m3 0h.4M8 15h8"/></svg></button>
+<button id="gi" aria-label="Indirect diffuse lighting" title="Diffuse bounce on (G)" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 5l8 13 8-13m-5 1 5-1 1 5M3 19h18"/></svg>GI</button>
+<button id="music" aria-label="Turn music on" title="Music (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 17V6l12-3v11M8 10l12-3"/><ellipse cx="5" cy="17.8" rx="3" ry="2.4"/><ellipse cx="17" cy="14.8" rx="3" ry="2.4"/></svg></button>
+<button id="sound" aria-label="Turn sound on" title="Sound (M)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="full" aria-label="Enter fullscreen" title="Fullscreen (F)" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="on" d="M9 4v5H4m11-5v5h5m-5 11v-5h5M4 15h5v5"/></svg></button>
+</nav>
+</header>
+<div id="joystick" aria-label="Drag to walk, push to the edge to run" role="group"><div></div></div>
+<footer>
+<button id="collect" hidden title="Pick up Bally (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M3.3 8a9 9 0 0 1 12.6 12.6M8 3.4a9 9 0 0 0 12.6 12.7"/></svg>Pick up Bally<kbd>E</kbd></button>
+<p id="speech" aria-live="polite"></p>
+<div id="actions" role="group" aria-label="Walk and play">
+<button title="Follow the trail (Space)" id="walk" disabled><svg class="paw" viewBox="0 0 32 32"><ellipse cx="5" cy="12" rx="3.1" ry="4.3" transform="rotate(-20 5 12)"/><ellipse cx="12" cy="6.8" rx="3.1" ry="4.6" transform="rotate(-9 12 7)"/><ellipse cx="20" cy="6.8" rx="3.1" ry="4.6" transform="rotate(9 20 7)"/><ellipse cx="27" cy="12" rx="3.1" ry="4.3" transform="rotate(20 27 12)"/><path d="M16 14C11 14 5 21 5 25C5 32 12 28 16 28C20 28 27 32 27 25C27 21 21 14 16 14Z"/></svg><span>Follow me</span></button>
+<div id="tricks">
+<button id="call" title="Call the dog (C)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span>Call</span></button>
+<button id="sit" title="Sit or stand" aria-pressed="false"><svg viewBox="0 0 28 28"><path d="M12 9c-2-5 2-7 6-6l2 2 5 1-1 4-6 .5 1 5-.5 7 2 2h-5l-1-6m1 6H8c-5-3-2-8 1.5-11L12 9m-4 16c-4 0-6-2-6-5m13-15-1 4q-3 3-4-1M9 18q4-2 5 3l-2 3"/><circle cx="18" cy="6" r=".55" fill="currentColor"/></svg><span>Sit</span></button>
+<button id="lie" title="Lie down or stand" aria-pressed="false"><svg viewBox="0 0 30 28"><path d="M4 20c-1-4 1-8 6-8l6 1 2-5q1-3 6-1l1 2 4 .5-1 3.5h-5l-2 5h5q2 0 2 3H8q-8 0-7-6M21 7l-1 5c-1 2-4 1-4-1l2-3M8 16q5-1 6 4m3-2h4"/><circle cx="23.6" cy="9.5" r=".5" fill="currentColor"/></svg><span>Lie down</span></button>
+<button id="paw" title="Lift a front paw" aria-pressed="false"><svg viewBox="0 0 26 26"><ellipse cx="4.3" cy="10.8" rx="2.1" ry="3" transform="rotate(-20 4.3 10.8)"/><ellipse cx="10" cy="6.3" rx="2.1" ry="3.3"/><ellipse cx="16" cy="6.3" rx="2.1" ry="3.3"/><ellipse cx="21.7" cy="10.8" rx="2.1" ry="3" transform="rotate(20 21.7 10.8)"/><path d="M13 12c-3 0-5.3 3.2-7.2 6.1C3.6 22 7 24 10 22.6q3-1.2 6 0c3 1.4 6.4-.6 4.2-4.5C18.3 15.2 16 12 13 12Z"/></svg><span>Paw</span></button>
+<button id="fetch" title="Choose Bally or Stick" aria-controls="toys" aria-expanded="false" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M3.3 8a9 9 0 0 1 12.6 12.6M8 3.4a9 9 0 0 0 12.6 12.7"/></svg><span>Fetch</span><svg class="chevron" viewBox="0 0 12 8"><path d="m1 6 5-5 5 5"/></svg></button>
+<div id="toys" hidden role="group" aria-label="Choose a toy">
+  <button hidden id="ball"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M3.3 8a9 9 0 0 1 12.6 12.6M8 3.4a9 9 0 0 0 12.6 12.7"/></svg>Bally</button>
+  <button id="stick"><svg viewBox="0 0 24 24"><path d="m3 18 9-9 1-6 2 .3-.2 4.2L20 3l2 2-9 8-7 8Z"/><path d="m3 18 3 3"/></svg>Stick</button>
+</div>
+</div>
+</div>
+</footer>
+<div id="notice" role="status"></div>
+<dialog id="controls" aria-labelledby="control-title">
+  <form method="dialog">
+    <h2 id="control-title">Controls</h2>
+    <button aria-label="Close controls" autofocus>×</button>
+  </form>
+  <div id="phone-options"></div>
+  <dl id="gestures">
+    <dt>Move</dt><dd>Drag the thumbstick</dd>
+    <dt>Run</dt><dd>Push it to the edge</dd>
+    <dt>Look around</dt><dd>Swipe the scene</dd>
+    <dt>Pick up Bally</dt><dd>Tap Bally in the grass</dd>
+    <dt>Face Sunny</dt><dd>Double tap the scene</dd>
+    <dt>Follow the trail</dt><dd>Tap the gold button</dd>
+  </dl>
+  <dl id="keyboard">
+    <dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</dd>
+    <dt>Run</dt><dd>Hold <kbd>Shift</kbd></dd>
+    <dt>Look around</dt><dd><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> or drag</dd>
+    <dt>Pick up Bally</dt><dd><kbd>E</kbd> or click Bally</dd>
+    <dt>Call the dog</dt><dd><kbd>C</kbd></dd>
+    <dt>Face the dog</dt><dd><kbd>R</kbd></dd>
+    <dt>Music / nature sounds</dt><dd><kbd>N</kbd> / <kbd>M</kbd></dd>
+    <dt>Follow or pause</dt><dd><kbd>Space</kbd></dd>
+  </dl>
+  <div id="mouse-help">Click the scene to look around with the mouse. Press <kbd>Esc</kbd> to release it.</div>
+<details style="margin-top:12px;font:13px/1.5 system-ui">
+<summary style="cursor:pointer;color:#ffe1a3">Credits</summary>
+Hazel uses the rigged adaptation of <a style="color:inherit" href="https://sketchfab.com/3d-models/nutty-squirrel-575a72da90a64b359940e7accac25c94" target="_blank" rel="noopener">Nutty Squirrel</a> by restore50
+(<a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with new animations and adjusted coat brightness.
+Forest textures and HDR environment by Poly Haven. Built with Three.js.
+</details>
+</dialog>
+<div id="load">
+  <div id="splash"><div id="progress" role="progressbar" aria-label="Loading Hundeskoven" aria-valuenow="0"><div id="fill"></div></div></div>
+  <div id="status" role="alert"></div>
+</div>
+<script>
+ document.getElementById('splash').prepend(document.querySelector('header .logo').cloneNode(true))
+</script>
+<script type="module" src="./main.js?v=bally2"></script>
+</body></html>
